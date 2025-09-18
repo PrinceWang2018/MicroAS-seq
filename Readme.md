@@ -1,5 +1,5 @@
 # MicroAS-seq Pipeline
-
+[![DOI](https://zenodo.org/badge/999353595.svg)](https://doi.org/10.5281/zenodo.17149284)
 ## Description
 
 MicroAS-seq is a targeted multiplex amplification library construction protocol to detect micro-exon skipping. Here is a comprehensive pipeline for demultiplexing and quantifying sequencing data from MicroAS-seq experiments. This pipeline processes multiplexed sequencing data through adapter trimming, barcode demultiplexing, alignment, and quantification. It's specifically designed for analyzing MicroAS-seq or similar multiplexed sequencing data.
