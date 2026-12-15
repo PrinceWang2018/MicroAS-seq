@@ -197,6 +197,10 @@ done < samplelist.txt
 echo "Step 4: Normalization with TPM"
 cd ${WORK_DIR}/05.Alignment
 for BAM in *Aligned.sortedByCoord.out.bam; do
+    # bamCoverage requires a BAM index; STAR does not write one
+    if [[ ! -f "${BAM}.bai" || "${BAM}" -nt "${BAM}.bai" ]]; then
+        run_command "samtools index -@ ${THREADS} ${BAM}"
+    fi
     run_command "bamCoverage -bs 1 -b ${BAM} -o ${BAM}.tpm.bw -p ${THREADS} --normalizeUsing BPM"
 done
 
@@ -205,7 +209,7 @@ echo "Step 5: featureCounts quantification"
 run_command "featureCounts -T ${THREADS} -t exon -g exon_id -p -M -J -O \
             -a ${ANNOTATION} \
             -o ${WORK_DIR}/06.Quantification/${SAMPLE}_counts.txt \
-            ${WORK_DIR}/05.Alignment/*.bam"
+            ${WORK_DIR}/05.Alignment/*Aligned.sortedByCoord.out.bam"
 
 # Final cleanup and completion
 echo "Workflow completed successfully at: $(date)"
