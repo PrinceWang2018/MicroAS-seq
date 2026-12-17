@@ -30,6 +30,7 @@ The pipeline uses a single Conda environment ("microAS") containing all required
 
 - Trim Galore (adapter trimming)
 - fastq-multx (barcode demultiplexing)
+- Python 3 (spacer and read-end trimming, standard library only)
 - STAR (alignment)
 - Samtools (BAM processing)
 - deepTools (normalization)
@@ -163,6 +164,27 @@ Parameters:
 - `-s`: Path to STAR index directory (Path)
 - `-a`: Path to GTF annotation file, both whole genome gtf and personalized gtf for featurecounts are acceptable
 - `-t`: Number of threads (default: 8)
+- `--max-spacer`: Longest barcode-primer spacer tested in step 2b (default: 12)
+- `--end-clip`: Bases clipped from reads that reach the last sequencing cycle (default: 3)
+- `--no-spacer-trim`: Skip step 2b and align the fastq-multx output directly (behaviour before v1.1.0)
+
+### Library structure and read clean-up (step 2b, v1.1.0)
+
+Both reads start with a barcode and a spacer of 0-n random bases (N) before the target primer:
+
+```
+Read 1: 5'-[barcode 1][N x s1][target primer ...]-3'
+Read 2: 5'-[barcode 2][N x s2][target primer ...]-3'
+```
+
+The spacer length is fixed for each barcode. fastq-multx removes barcode 1 only. Step 2b (`microAS_spacer_trim.py`) then:
+
+1. removes barcode 2 from read 2 (when at least 80 % of read 2 sequences start with it);
+2. detects s1 and s2 for every sample (the offset at which the 5' 12-mers stop being random) and removes the spacer;
+3. clips the last `--end-clip` bases of reads that reach the final sequencing cycle, where substitution errors are 10-30x higher;
+4. cuts read-through: when the insert is shorter than the read, the 3' end runs into the mate's spacer and barcode. The insert end is found from the mate's first 16 nt.
+
+The detected spacer lengths and read counts per sample are written to `04b.SpacerTrim/spacer_trim_report.tsv`; check them after each run. Without this step the spacers and read ends shift by barcode, which can look like a difference between samples in mismatch analyses. Reads in `unmatched` are not aligned when step 2b is on.
 
 ## Demo Test
 
@@ -195,6 +217,7 @@ The pipeline creates the following directory structure:
 work_directory/
 ├── 03.Cleandata/         # Adapter-trimmed files
 ├── 04.Fastqmultx/        # Demultiplexed FASTQ files
+├── 04b.SpacerTrim/       # Barcode/spacer/read-end trimmed FASTQ files + spacer_trim_report.tsv
 ├── 05.Alignment/         # Alignment files (BAM, BAI)
 ├── 06.Quantification/    # Quantification results
 └── microAS_workflow.done # Completion marker
